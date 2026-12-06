@@ -1,0 +1,6 @@
+Revision history for Alien-LunaSVG
+
+0.01  Not yet released
+    - Initial distribution for LunaSVG 3.5.0.
+    - System discovery through pkg-config and pinned CMake source builds.
+    - Bundled PlutoVG, static PIC libraries and native rendering smoke test.

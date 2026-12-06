@@ -1,0 +1,45 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ['5.16', '5.32', '5.40', '5.44']
+    env:
+      ALIEN_INSTALL_TYPE: share
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake pkg-config
+      - run: cpanm --notest --installdeps .
+      - run: perl Makefile.PL && make -j2 && make test
+      - run: make install
+      - name: Verify installed flags and system discovery
+        run: |
+          prefix=$(perl -MAlien::LunaSVG -e 'print Alien::LunaSVG->dist_dir')
+          export PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          pkg-config --static --libs lunasvg
+          make realclean
+          ALIEN_INSTALL_TYPE=system perl Makefile.PL
+          make -j2
+          make test
+  windows:
+    runs-on: windows-latest
+    env:
+      ALIEN_INSTALL_TYPE: share
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          distribution: strawberry
+          perl-version: '5.42'
+      - run: cpanm --notest --installdeps .
+      - run: perl Makefile.PL
+      - run: gmake -j2
+      - run: gmake test

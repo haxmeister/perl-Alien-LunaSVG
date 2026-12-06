@@ -1,0 +1,9 @@
+^\.git(?:/|$)
+^\.github/
+^Makefile(?:\.old)?$
+^MYMETA\.
+^blib/
+^_alien/
+^pm_to_blib$
+^Alien-LunaSVG-
+^.*\.tar\.gz$
