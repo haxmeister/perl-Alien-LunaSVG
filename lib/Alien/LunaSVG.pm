@@ -39,6 +39,14 @@ The bundled build installs CMake package files for both libraries.
 Other CMake projects can use the Alien installation directory in
 C<CMAKE_PREFIX_PATH> and link against C<lunasvg::lunasvg>.
 
+=head1 INSTALLATION
+
+    cpanm Alien::LunaSVG
+
+Use C<install_type> to check whether the module found a system library
+(C<system>) or built its own copy (C<share>). C<version> reports the
+native LunaSVG version, not the Perl module version.
+
 =head1 REQUIREMENTS
 
 A C compiler, a C++17 compiler, and the usual Perl XS build tools.

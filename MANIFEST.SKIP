@@ -7,3 +7,6 @@
 ^pm_to_blib$
 ^Alien-LunaSVG-
 ^.*\.tar\.gz$
+^\.gitignore$
+^local/
+^pm_to_blib\.ts$

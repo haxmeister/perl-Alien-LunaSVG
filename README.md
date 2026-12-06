@@ -1,11 +1,19 @@
 # Alien::LunaSVG
 
+[![CI](https://github.com/haxmeister/perl-Alien-LunaSVG/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/haxmeister/perl-Alien-LunaSVG/actions/workflows/ci.yml)
+
 Find or build the native LunaSVG library for Perl XS distributions.
 
 LunaSVG turns SVG images into pixels. This module supplies its C++ headers and
 libraries. It does not provide Perl bindings for drawing SVG images.
 
 ## Install
+
+From CPAN:
+
+    cpanm Alien::LunaSVG
+
+From a Git checkout:
 
     cpanm ExtUtils::MakeMaker Alien::Build::MM
     cpanm --installdeps .
@@ -32,12 +40,19 @@ PKG_CONFIG_PATH for libraries installed in a custom location.
     print Alien::LunaSVG->cflags, "\n";
     print Alien::LunaSVG->libs, "\n";
 
-For CMake source builds, add Alien::LunaSVG->dist_dir to CMAKE_PREFIX_PATH
-when install_type is share. Use find_package(lunasvg CONFIG REQUIRED) and
+For CMake builds that use this module, add `Alien::LunaSVG->dist_dir` to
+`CMAKE_PREFIX_PATH` when `install_type` is `share`. Use find_package(lunasvg CONFIG REQUIRED) and
 link to lunasvg::lunasvg. Its CMake package also finds PlutoVG.
 
 The tests compile and link a small C++ XS module and check the actual
 pixels produced by rendering an SVG image.
+
+## Testing
+
+CI tests bundled builds on Linux with Perl 5.16, 5.32, 5.40 and 5.44,
+and on Windows with Strawberry Perl 5.42. Separate Linux jobs build
+LunaSVG independently and test automatic discovery of both shared and
+static system libraries. No display server is needed for these tests.
 
 ## License
 
