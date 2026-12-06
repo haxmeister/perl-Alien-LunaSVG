@@ -193,10 +193,13 @@ jobs:
             pkg install -y cmake gmake pkgconf p5-App-cpanminus
           run: |
             set -eu
-            export ALIEN_INSTALL_TYPE=share
             perl -V
             cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM
+            # Use the CMake already installed by pkg, not a bundled CMake.
+            ALIEN_INSTALL_TYPE=system cpanm --verbose Alien::cmake3
+            perl -MAlien::cmake3 -e 'die "Expected system CMake\n" unless Alien::cmake3->install_type eq "system"; print Alien::cmake3->exe, "\n"'
             cpanm --verbose --installdeps .
+            export ALIEN_INSTALL_TYPE=share
             perl Makefile.PL
             make
             make test
