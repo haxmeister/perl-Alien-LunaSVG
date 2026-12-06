@@ -7,6 +7,7 @@ libraries. It does not provide Perl bindings for drawing SVG images.
 
 ## Install
 
+    cpanm ExtUtils::MakeMaker Alien::Build::MM
     cpanm --installdeps .
     perl Makefile.PL
     make
