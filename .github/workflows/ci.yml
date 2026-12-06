@@ -21,16 +21,73 @@ jobs:
         run: cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM
       - run: cpanm --verbose --installdeps .
       - run: perl Makefile.PL && make -j2 && make test
-      - run: make install
-      - name: Verify installed flags and system discovery
+      - name: Verify installed share library
         run: |
-          prefix=$(perl -MAlien::LunaSVG -e 'print Alien::LunaSVG->dist_dir')
-          export PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          make install
+          perl -MAlien::LunaSVG -e 'die "Expected share installation\n" unless Alien::LunaSVG->install_type eq "share"'
+          prove -v t/01-native.t
+
+  linux-system:
+    name: Linux system library (${{ matrix.linkage }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - linkage: shared
+            shared: 'ON'
+          - linkage: static
+            shared: 'OFF'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.44'
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake pkg-config
+      - name: Build and install upstream LunaSVG independently
+        env:
+          BUILD_SHARED: ${{ matrix.shared }}
+        run: |
+          prefix="$RUNNER_TEMP/lunasvg-system"
+          work="$RUNNER_TEMP/lunasvg-upstream"
+          mkdir -p "$work"
+          curl --fail --location --retry 3 --output "$work/lunasvg.tar.gz" \
+            https://github.com/sammycage/lunasvg/archive/refs/tags/v3.5.0.tar.gz
+          echo "1abf1472ee6c4d19797916e8cc3c2e4b628e0d81178ffac60bdb0d457e32c690  $work/lunasvg.tar.gz" | sha256sum -c -
+          tar -xzf "$work/lunasvg.tar.gz" -C "$work"
+          cmake -S "$work/lunasvg-3.5.0" -B "$work/build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$prefix" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DBUILD_SHARED_LIBS="$BUILD_SHARED" \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DUSE_SYSTEM_PLUTOVG=OFF \
+            -DLUNASVG_BUILD_EXAMPLES=OFF \
+            -DPLUTOVG_BUILD_EXAMPLES=OFF
+          cmake --build "$work/build" --parallel 2
+          cmake --install "$work/build"
+          echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+      - name: Check independent native installation
+        run: |
+          pkg-config --exact-version=3.5.0 lunasvg
+          pkg-config --cflags --libs lunasvg
           pkg-config --static --libs lunasvg
-          make realclean
-          ALIEN_INSTALL_TYPE=system perl Makefile.PL
+          test "$(pkg-config --variable=pcfiledir lunasvg)" = "$RUNNER_TEMP/lunasvg-system/lib/pkgconfig"
+      - name: Install configure prerequisites
+        run: cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM
+      - run: cpanm --verbose --installdeps .
+      - name: Verify automatic system discovery and native rendering
+        run: |
+          unset ALIEN_INSTALL_TYPE
+          perl Makefile.PL
           make -j2
+          perl -Mblib -MAlien::LunaSVG -e 'die "Expected system installation\n" unless Alien::LunaSVG->install_type eq "system"'
           make test
+          make install
+          perl -MAlien::LunaSVG -e 'die "Expected installed system library\n" unless Alien::LunaSVG->install_type eq "system"'
+          prove -v t/01-native.t
+
   windows:
     runs-on: windows-latest
     env:
