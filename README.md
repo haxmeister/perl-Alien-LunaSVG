@@ -52,7 +52,15 @@ pixels produced by rendering an SVG image.
 CI tests bundled builds on Linux with Perl 5.16, 5.32, 5.40 and 5.44,
 and on Windows with Strawberry Perl 5.42. Separate Linux jobs build
 LunaSVG independently and test automatic discovery of both shared and
-static system libraries. No display server is needed for these tests.
+static system libraries. A Fedora 44 container tests the bundled build,
+including the installed library layout and flags. A release job builds the
+CPAN archive, checks its locally available core Kwalitee metrics, and runs
+the tests from the archive. No display server is needed for these tests.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for supported releases and how to report
+security problems privately.
 
 ## License
 

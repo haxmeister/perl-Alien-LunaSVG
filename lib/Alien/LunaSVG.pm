@@ -56,6 +56,12 @@ Set C<ALIEN_INSTALL_TYPE=share> to force a source build, or
 C<ALIEN_INSTALL_TYPE=system> to require an existing system library.
 Use C<PKG_CONFIG_PATH> to point to a custom system installation.
 
+=head1 SECURITY
+
+See the SECURITY.md file for how to report security issues privately.
+Bundled downloads are verified against a pinned SHA-256 checksum.
+Applications should treat SVG files from unknown sources as untrusted input.
+
 =head1 SEE ALSO
 
 L<Alien::Base>, L<Alien::Build>, L<https://github.com/sammycage/lunasvg>

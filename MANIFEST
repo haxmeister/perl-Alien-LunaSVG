@@ -4,6 +4,7 @@ MANIFEST
 MANIFEST.SKIP
 Makefile.PL
 README.md
+SECURITY.md
 alienfile
 lib/Alien/LunaSVG.pm
 t/01-native.t

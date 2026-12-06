@@ -104,3 +104,77 @@ jobs:
       - run: perl Makefile.PL
       - run: gmake -j2
       - run: gmake test
+
+  fedora:
+    name: Fedora 44 system Perl (share)
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    env:
+      ALIEN_INSTALL_TYPE: share
+    steps:
+      - name: Install Fedora build tools
+        run: |
+          dnf -y install git gcc gcc-c++ make cmake pkgconf-pkg-config perl perl-devel perl-App-cpanminus tar gzip curl ca-certificates
+      - uses: actions/checkout@v4
+      - run: perl -V
+      - run: cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM
+      - run: cpanm --verbose --installdeps .
+      - run: perl Makefile.PL && make -j2 && make test
+      - name: Verify installed library layout and flags
+        run: |
+          make install
+          perl -MAlien::LunaSVG -e '
+            die "Expected share installation\n" unless Alien::LunaSVG->install_type eq "share";
+            my $prefix = Alien::LunaSVG->dist_dir;
+            for my $file (qw(lib/liblunasvg.a lib/libplutovg.a lib/pkgconfig/lunasvg.pc lib/pkgconfig/plutovg.pc include/lunasvg/lunasvg.h)) {
+              die "Missing $prefix/$file\n" unless -f "$prefix/$file";
+            }
+            print Alien::LunaSVG->cflags, "\n", Alien::LunaSVG->libs, "\n";
+          '
+          prove -v t/01-native.t
+
+  kwalitee:
+    name: CPANTS release archive
+    runs-on: ubuntu-24.04
+    env:
+      ALIEN_INSTALL_TYPE: share
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.44'
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake pkg-config
+      - run: cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM Module::CPANTS::Analyse
+      - run: cpanm --verbose --installdeps .
+      - name: Build release archive
+        run: |
+          perl Makefile.PL
+          make -j2
+          make dist
+      - name: Check core Kwalitee of the actual tarball
+        run: |
+          set -- Alien-LunaSVG-*.tar.gz
+          test "$#" -eq 1
+          test -f "$1"
+          tar -tzf "$1"
+          perl -MModule::CPANTS::Analyse -e '
+            my $analyser = Module::CPANTS::Analyse->new({ dist => $ARGV[0] });
+            my $result = $analyser->run;
+            my $metrics = $result->{kwalitee} or die "No Kwalitee results\n";
+            my @core = grep { !$_->{needs_db} } $analyser->mck->get_indicators("core");
+            die "No core metrics found\n" unless @core;
+            my $failed = 0;
+            for my $indicator (sort { $a->{name} cmp $b->{name} } @core) {
+              my $name = $indicator->{name};
+              my $ok = $metrics->{$name};
+              print(($ok ? "PASS" : "FAIL"), " $name\n");
+              if (!$ok) {
+                print "  ", $result->{error}{$name}, "\n" if defined $result->{error}{$name};
+                $failed++;
+              }
+            }
+            die "$failed core Kwalitee checks failed\n" if $failed;
+            print "All ", scalar(@core), " locally evaluable core Kwalitee checks passed\n";
+          ' "$1"
+      - name: Test from the distribution archive
+        run: make disttest

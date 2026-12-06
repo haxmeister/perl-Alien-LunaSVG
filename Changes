@@ -9,3 +9,5 @@ Revision history for Alien-LunaSVG
     - Test SVG rendering through a compiled C++ XS module.
     - Verify bundled builds on Linux and Windows and independent static
       and shared system installations on Linux.
+    - Add a security policy, Fedora 44 build coverage, and CPANTS
+      core Kwalitee checks and tests of the release archive.
