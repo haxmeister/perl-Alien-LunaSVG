@@ -1,0 +1,8 @@
+/Makefile
+/Makefile.old
+/MYMETA.*
+/blib/
+/_alien/
+/pm_to_blib
+/*.tar.gz
+/Alien-LunaSVG-*/
