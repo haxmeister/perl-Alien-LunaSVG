@@ -178,3 +178,39 @@ jobs:
           ' "$1"
       - name: Test from the distribution archive
         run: make disttest
+
+  freebsd:
+    name: FreeBSD 15 (share)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
+        with:
+          release: "15"
+          usesh: true
+          prepare: |
+            pkg install -y cmake gmake pkgconf p5-App-cpanminus
+          run: |
+            set -eu
+            export ALIEN_INSTALL_TYPE=share
+            perl -V
+            cpanm --verbose ExtUtils::MakeMaker Alien::Build::MM
+            cpanm --verbose --installdeps .
+            perl Makefile.PL
+            make
+            make test
+            make install
+            perl -MAlien::LunaSVG -e '
+              die "Expected share installation\n" unless Alien::LunaSVG->install_type eq "share";
+              my $prefix = Alien::LunaSVG->dist_dir;
+              my $libs = Alien::LunaSVG->libs;
+              print "$libs\n";
+              die "Missing stdthreads in static linker flags\n"
+                unless $libs =~ /(?:^|\s)-lstdthreads(?:\s|$)/;
+              open my $fh, "<", "$prefix/lib/pkgconfig/plutovg.pc" or die $!;
+              my $pc = do { local $/; <$fh> };
+              die "Missing stdthreads in PlutoVG metadata\n"
+                unless $pc =~ /^Libs\.private:.*\s-lstdthreads(?:\s|$)/m;
+            '
+            prove -v t/01-native.t

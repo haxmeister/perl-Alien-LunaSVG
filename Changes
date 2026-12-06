@@ -1,5 +1,13 @@
 Revision history for Alien-LunaSVG
 
+0.02  2026-12-06
+    - Fix static linking on BSD systems by exporting PlutoVG's detected
+      stdthreads dependency in its generated pkg-config metadata.
+    - Apply the fix to the checksum-verified bundled source before CMake
+      configuration, without changing the native library versions.
+    - Add FreeBSD CI coverage for linker flags and XS rendering, including
+      after installation. Preserve system-library discovery.
+
 0.01  2026-12-06
     - Initial distribution for LunaSVG 3.5.0.
     - Discover matching system libraries through pkg-config.

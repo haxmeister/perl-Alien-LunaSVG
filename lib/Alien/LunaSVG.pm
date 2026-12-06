@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use parent 'Alien::Base';
 
-our $VERSION = '0.01';
+our $VERSION = '0.02';
 
 1;
 
@@ -33,7 +33,8 @@ The system installation uses pkg-config to find LunaSVG 3.5.0.
 If that version is not found, Alien::Build downloads the pinned
 release and builds it with CMake. The source build includes PlutoVG,
 uses static libraries, and enables position-independent code for
-linking into shared XS modules.
+linking into shared XS modules. The bundled build corrects PlutoVG's
+static pkg-config metadata to include libstdthreads when CMake finds it.
 
 The bundled build installs CMake package files for both libraries.
 Other CMake projects can use the Alien installation directory in
